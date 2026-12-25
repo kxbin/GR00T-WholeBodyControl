@@ -150,6 +150,7 @@ class ImageMessageSchema:
 # ZMQ Server / Client
 # =============================================================================
 class SensorServer:
+    _t_before = None
     """ZMQ PUB server that streams msgpack-encoded sensor payloads."""
 
     def start_server(self, port: int):
@@ -168,6 +169,10 @@ class SensorServer:
         self.context.term()
 
     def send_message(self, data: dict[str, Any]):
+        #import time
+        #t_after = time.perf_counter()
+        #t_before = self._t_before
+
         try:
             packed = msgpack.packb(data, use_bin_type=True)
             self.socket.send(packed, flags=zmq.NOBLOCK)
@@ -176,11 +181,15 @@ class SensorServer:
             print(f"[Warning] message dropped: {self.message_dropped}")
         self.message_sent += 1
 
-        if self.message_sent % 100 == 0:
-            print(
-                f"[Sensor server] Message sent: {self.message_sent}, "
-                f"message dropped: {self.message_dropped}"
-            )
+        #if t_before is not None:
+            #print(f"ZMQ send | before={t_before:.6f}s | after={t_after:.6f}s | cost={(t_after - t_before)*1000:.2f}ms")
+        #self._t_before = t_after
+
+        #if self.message_sent % 100 == 0:
+            #print(
+                #f"[Sensor server] Message sent: {self.message_sent}, "
+                #f"message dropped: {self.message_dropped}"
+            #)
 
 
 class SensorClient:

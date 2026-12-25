@@ -19,7 +19,7 @@ Run ``python -m gear_sonic.camera.composed_camera --help`` for all options.
 
 from collections import deque
 from dataclasses import dataclass
-import queue
+import os,queue
 import threading
 import time
 from typing import Any
@@ -106,6 +106,20 @@ class ComposedCameraConfig:
 
 class ComposedCameraSensor(Sensor, SensorServer):
     """Multi-camera orchestrator with per-camera threads and auto-reconnect."""
+
+    def _get_video_by_usb_port(self, usb_port: str, index: int = 0) -> int | None:
+        by_path = "/dev/v4l/by-path"
+        if not os.path.isdir(by_path):
+            return None
+        marker = f"-usb-0:{usb_port}:"
+        suffix = f"-video-index{index}"
+        for name in sorted(os.listdir(by_path)):
+            if marker in name and name.endswith(suffix):
+                real = os.path.realpath(os.path.join(by_path, name))
+                prefix = "/dev/video"
+                if real.startswith(prefix) and real[len(prefix) :].isdigit():
+                    return int(real[len(prefix) :])
+        return None
 
     def __init__(self, config: ComposedCameraConfig):
         self.config = config
@@ -388,7 +402,7 @@ class ComposedCameraSensor(Sensor, SensorServer):
             from gear_sonic.camera.drivers.usb_camera import USBCameraConfig, USBCameraSensor
 
             usb_config = USBCameraConfig()
-            device_idx = int(device_id) if device_id else 0
+            device_idx = self._get_video_by_usb_port(device_id)
             print(f"Initializing USB camera for type: {camera_type}, device: {device_idx}")
             return USBCameraSensor(
                 config=usb_config, mount_position=mount_position, device_index=device_idx
@@ -477,7 +491,7 @@ class ComposedCameraSensor(Sensor, SensorServer):
                 idx += 1
 
                 if idx % 10 == 0:
-                    print(f"Image sending FPS: {10 / (time.monotonic() - fps_print_time):.2f}")
+                    #print(f"Image sending FPS: {10 / (time.monotonic() - fps_print_time):.2f}")
                     fps_print_time = time.monotonic()
 
             current_time = time.monotonic()

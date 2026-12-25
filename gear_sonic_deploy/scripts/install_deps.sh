@@ -3,7 +3,7 @@
 set -e
 
 echo "🚀 Installing G1 Deploy system dependencies..."
-sudo apt-get update && sudo apt-get install -y libgtest-dev
+sudo -E apt-get update && sudo -E apt-get install -y libgtest-dev
 
 # Detect system type and architecture
 ARCH=$(uname -m)
@@ -62,7 +62,7 @@ has_cuda_in_ldconfig() {
 # Update package cache (with deduplication)
 update_package_cache() {
     if [ "$PACKAGE_MANAGER" = "apt" ] && [ "$APT_UPDATED" != "true" ]; then
-        sudo apt-get update
+        sudo -E apt-get update
         export APT_UPDATED="true"
     fi
 }
@@ -114,7 +114,7 @@ install_packages() {
     case $PACKAGE_MANAGER in
         apt)
             update_package_cache
-            sudo apt-get install -y "$@"
+            sudo -E apt-get install -y "$@"
             ;;
         yum)
             sudo yum install -y "$@"
@@ -243,13 +243,13 @@ if [ "$have_cppzmq_header" = false ]; then
         if apt-cache policy cppzmq 2>/dev/null | grep -q "Candidate:" && \
            ! apt-cache policy cppzmq 2>/dev/null | grep -q "(none)"; then
             update_package_cache
-            if sudo apt-get install -y cppzmq; then
+            if sudo -E apt-get install -y cppzmq; then
                 have_cppzmq_header=true
             fi
         elif apt-cache policy libcppzmq-dev 2>/dev/null | grep -q "Candidate:" && \
              ! apt-cache policy libcppzmq-dev 2>/dev/null | grep -q "(none)"; then
             update_package_cache
-            if sudo apt-get install -y libcppzmq-dev; then
+            if sudo -E apt-get install -y libcppzmq-dev; then
                 have_cppzmq_header=true
             fi
         fi
@@ -289,7 +289,7 @@ if [ "$have_json_header" = false ]; then
     case $PACKAGE_MANAGER in
         apt)
             update_package_cache
-            sudo apt-get install -y nlohmann-json3-dev || true
+            sudo -E apt-get install -y nlohmann-json3-dev || true
             ;;
         yum)
             sudo yum install -y nlohmann-json-devel || true
@@ -387,8 +387,9 @@ if [ ! -d "$ONNX_INSTALL_PATH" ]; then
         ONNX_URL="https://github.com/microsoft/onnxruntime/releases/download/v${ONNX_VERSION}/onnxruntime-linux-x64-${ONNX_VERSION}.tgz"
     elif [ "$ONNX_ARCH" = "aarch64" ]; then
         # Same URL for all ARM64 systems (Jetson and regular ARM64)
-        ONNX_URL="https://github.com/microsoft/onnxruntime/releases/download/v${ONNX_VERSION}/onnxruntime-linux-aarch64-${ONNX_VERSION}.tgz"
-        if [ "$IS_JETSON" = true ]; then
+        # ONNX_URL="https://github.com/microsoft/onnxruntime/releases/download/v${ONNX_VERSION}/onnxruntime-linux-aarch64-${ONNX_VERSION}.tgz"
+        ONNX_URL="https://huggingface.co/csukuangfj/onnxruntime-libs/resolve/36150435e04b8954b191c61a67ffc3b8e62ff0df/onnxruntime-linux-aarch64-${ONNX_VERSION}.tgz?download=true"
+	if [ "$IS_JETSON" = true ]; then
             echo "🤖 Jetson system detected - using ARM64 ONNX Runtime..."
         fi
     else
@@ -499,9 +500,9 @@ echo "🔍 Checking CUDA installation..."
 install_cuda_for_arm64() {
     echo "🔧 Installing CUDA packages for ARM64 system..."
     
-    if sudo apt-get install -y cuda-cudart-dev-12-2 cuda-runtime-12-2 2>/dev/null || \
-       sudo apt-get install -y cuda-cudart-dev-11-8 cuda-runtime-11-8 2>/dev/null || \
-       sudo apt-get install -y libcudart-dev nvidia-cuda-runtime-cu12 2>/dev/null; then
+    if sudo -E apt-get install -y cuda-cudart-dev-12-2 cuda-runtime-12-2 2>/dev/null || \
+       sudo -E apt-get install -y cuda-cudart-dev-11-8 cuda-runtime-11-8 2>/dev/null || \
+       sudo -E apt-get install -y libcudart-dev nvidia-cuda-runtime-cu12 2>/dev/null; then
         echo "✅ CUDA runtime and development packages installed for ARM64!"
         return 0
     else
@@ -571,7 +572,7 @@ install_cuda_for_x86_64() {
                 echo "✅ NVIDIA CUDA repository keyring installed"
                 # Force apt-get update after adding new repository
                 echo "🔄 Updating package cache with new CUDA repository..."
-                sudo apt-get update
+                sudo -E apt-get update
                 has_cuda_repo=true
             else
                 echo "⚠️  Failed to install CUDA keyring"
@@ -587,7 +588,7 @@ install_cuda_for_x86_64() {
             echo "⚠️  Automatic CUDA repository setup failed. Please add it manually:"
             echo "   wget https://developer.download.nvidia.com/compute/cuda/repos/${ubuntu_version}/x86_64/cuda-keyring_1.1-1_all.deb"
             echo "   sudo dpkg -i cuda-keyring_1.1-1_all.deb"
-            echo "   sudo apt-get update"
+            echo "   sudo -E apt-get update"
             echo ""
         fi
     else
@@ -605,7 +606,7 @@ install_cuda_for_x86_64() {
         # IMPORTANT: We need BOTH cuda-compiler (for complete headers) AND cuda-cudart-dev (for runtime)
         # Try to install both together first
         echo "📦 Installing cuda-compiler-${version_suffix} and cuda-cudart-dev-${version_suffix}..."
-        if sudo apt-get install -y cuda-compiler-${version_suffix} cuda-cudart-dev-${version_suffix}; then
+        if sudo -E apt-get install -y cuda-compiler-${version_suffix} cuda-cudart-dev-${version_suffix}; then
             echo "✅ CUDA $DETECTED_CUDA_VERSION compiler and runtime development packages installed!"
             cuda_installed=true
         else
@@ -614,14 +615,14 @@ install_cuda_for_x86_64() {
             local compiler_installed=false
             local cudart_installed=false
             
-            if sudo apt-get install -y cuda-compiler-${version_suffix}; then
+            if sudo -E apt-get install -y cuda-compiler-${version_suffix}; then
                 echo "✅ cuda-compiler-${version_suffix} installed"
                 compiler_installed=true
             else
                 echo "❌ Failed to install cuda-compiler-${version_suffix}"
             fi
             
-            if sudo apt-get install -y cuda-cudart-dev-${version_suffix}; then
+            if sudo -E apt-get install -y cuda-cudart-dev-${version_suffix}; then
                 echo "✅ cuda-cudart-dev-${version_suffix} installed"
                 cudart_installed=true
             else
@@ -642,7 +643,7 @@ install_cuda_for_x86_64() {
         # If version-specific install failed, try toolkit
         if [ "$cuda_installed" = false ]; then
             echo "📦 Trying cuda-toolkit-${version_suffix} as fallback..."
-            if sudo apt-get install -y cuda-toolkit-${version_suffix}; then
+            if sudo -E apt-get install -y cuda-toolkit-${version_suffix}; then
                 echo "✅ CUDA $DETECTED_CUDA_VERSION toolkit installed!"
                 cuda_installed=true
             fi
@@ -663,28 +664,28 @@ install_cuda_for_x86_64() {
         
         # Try installing with specific version numbers first, then fall back to generic
         # Always try to get both compiler (for headers) and cudart-dev (for runtime)
-        if sudo apt-get install -y cuda-compiler-12-4 cuda-cudart-dev-12-4; then
+        if sudo -E apt-get install -y cuda-compiler-12-4 cuda-cudart-dev-12-4; then
             echo "✅ CUDA 12.4 compiler and runtime development installed!"
             cuda_installed=true
-        elif sudo apt-get install -y cuda-compiler-12-6 cuda-cudart-dev-12-6; then
+        elif sudo -E apt-get install -y cuda-compiler-12-6 cuda-cudart-dev-12-6; then
             echo "✅ CUDA 12.6 compiler and runtime development installed!"
             cuda_installed=true
-        elif sudo apt-get install -y cuda-compiler-12-2 cuda-cudart-dev-12-2; then
+        elif sudo -E apt-get install -y cuda-compiler-12-2 cuda-cudart-dev-12-2; then
             echo "✅ CUDA 12.2 compiler and runtime development installed!"
             cuda_installed=true
-        elif sudo apt-get install -y cuda-compiler-12-0 cuda-cudart-dev-12-0; then
+        elif sudo -E apt-get install -y cuda-compiler-12-0 cuda-cudart-dev-12-0; then
             echo "✅ CUDA 12.0 compiler and runtime development installed!"
             cuda_installed=true
-        elif sudo apt-get install -y cuda-toolkit-12-4; then
+        elif sudo -E apt-get install -y cuda-toolkit-12-4; then
             echo "✅ CUDA 12.4 toolkit installed!"
             cuda_installed=true
-        elif sudo apt-get install -y cuda-toolkit-12-6; then
+        elif sudo -E apt-get install -y cuda-toolkit-12-6; then
             echo "✅ CUDA 12.6 toolkit installed!"
             cuda_installed=true
-        elif sudo apt-get install -y cuda-toolkit; then
+        elif sudo -E apt-get install -y cuda-toolkit; then
             echo "✅ CUDA toolkit (latest) installed!"
             cuda_installed=true
-        elif sudo apt-get install -y cuda; then
+        elif sudo -E apt-get install -y cuda; then
             echo "✅ CUDA (full package) installed!"
             cuda_installed=true
         fi
@@ -708,28 +709,28 @@ install_cuda_for_jetson() {
     local success=false
     
     # Check if we can install from JetPack repositories (try newer versions first)
-    if sudo apt-get install -y nvidia-jetpack-dev 2>/dev/null; then
+    if sudo -E apt-get install -y nvidia-jetpack-dev 2>/dev/null; then
         echo "✅ JetPack development packages installed!"
         success=true
-    elif sudo apt-get install -y cuda-toolkit-12-6-dev 2>/dev/null || \
-         sudo apt-get install -y cuda-toolkit-12-5-dev 2>/dev/null || \
-         sudo apt-get install -y cuda-toolkit-12-4-dev 2>/dev/null || \
-         sudo apt-get install -y cuda-toolkit-11-4-dev 2>/dev/null || \
-         sudo apt-get install -y cuda-toolkit-10-2-dev 2>/dev/null; then
+    elif sudo -E apt-get install -y cuda-toolkit-12-6-dev 2>/dev/null || \
+         sudo -E apt-get install -y cuda-toolkit-12-5-dev 2>/dev/null || \
+         sudo -E apt-get install -y cuda-toolkit-12-4-dev 2>/dev/null || \
+         sudo -E apt-get install -y cuda-toolkit-11-4-dev 2>/dev/null || \
+         sudo -E apt-get install -y cuda-toolkit-10-2-dev 2>/dev/null; then
         echo "✅ CUDA toolkit development packages installed!"
         success=true
-    elif sudo apt-get install -y cuda-compiler-12-6 cuda-cudart-dev-12-6 2>/dev/null || \
-         sudo apt-get install -y cuda-compiler-12-5 cuda-cudart-dev-12-5 2>/dev/null || \
-         sudo apt-get install -y cuda-compiler-12-4 cuda-cudart-dev-12-4 2>/dev/null || \
-         sudo apt-get install -y cuda-compiler-11-4 cuda-cudart-dev-11-4 2>/dev/null || \
-         sudo apt-get install -y cuda-compiler-10-2 cuda-cudart-dev-10-2 2>/dev/null; then
+    elif sudo -E apt-get install -y cuda-compiler-12-6 cuda-cudart-dev-12-6 2>/dev/null || \
+         sudo -E apt-get install -y cuda-compiler-12-5 cuda-cudart-dev-12-5 2>/dev/null || \
+         sudo -E apt-get install -y cuda-compiler-12-4 cuda-cudart-dev-12-4 2>/dev/null || \
+         sudo -E apt-get install -y cuda-compiler-11-4 cuda-cudart-dev-11-4 2>/dev/null || \
+         sudo -E apt-get install -y cuda-compiler-10-2 cuda-cudart-dev-10-2 2>/dev/null; then
         echo "✅ CUDA compiler and runtime dev packages installed!"
         success=true
     else
         # Try generic packages that might work
         echo "⚠️  Jetson-specific packages not found. Trying generic CUDA packages..."
-        if sudo apt-get install -y cuda-cudart-dev libcuda1-dev 2>/dev/null || \
-           sudo apt-get install -y cuda-toolkit 2>/dev/null; then
+        if sudo -E apt-get install -y cuda-cudart-dev libcuda1-dev 2>/dev/null || \
+           sudo -E apt-get install -y cuda-toolkit 2>/dev/null; then
             echo "✅ Generic CUDA development packages installed!"
             success=true
         fi
